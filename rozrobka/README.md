@@ -1,0 +1,62 @@
+# Resource Booking Platform
+
+## Stage 1 — project initialization and data model
+
+A FastAPI application for booking rooms, workplaces, accommodation and equipment.
+The first stage provides the application skeleton, health endpoint, domain model,
+SQLAlchemy data access, Alembic migrations and the repository/service/controller structure.
+
+## Requirements
+
+- Python 3.12 or newer
+- pip
+
+## Local setup
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+copy .env.example .env
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+Health check:
+
+```text
+GET http://127.0.0.1:8000/health
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Run checks:
+
+```powershell
+pytest
+ruff check .
+ruff format --check .
+```
+
+## Project structure
+
+```text
+app/
+  api/             HTTP controllers and dependencies
+  models/          SQLAlchemy domain entities
+  repositories/    Database access
+  schemas/         Pydantic DTOs
+  services/        Business logic
+  core/            Configuration and database session
+alembic/           Database migrations
+docs/              Domain documentation and ER diagram
+tests/             Application tests
+```
+
+## Domain model
+
+See [ER diagram](docs/er-diagram.md).
