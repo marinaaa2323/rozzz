@@ -28,6 +28,13 @@ Health check:
 GET http://127.0.0.1:8000/health
 ```
 
+## Основні API-операції Етапу 2
+
+- `POST /users`, `GET /users`, `GET /users/{id}`, `PATCH /users/{id}`, `DELETE /users/{id}`
+- `POST /resources`, `GET /resources`, `GET /resources/{id}`, `PATCH /resources/{id}`, `DELETE /resources/{id}`
+- Параметри колекції `/resources`: `page`, `page_size`, `active`, `type`, `search`, `sort_by`, `sort_order`
+- Помилки повертаються у форматі RFC 7807/problem details.
+
 API documentation:
 
 ```text

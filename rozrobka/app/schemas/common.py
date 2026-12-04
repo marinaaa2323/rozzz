@@ -7,3 +7,10 @@ class ORMModel(BaseModel):
 
 class HealthResponse(ORMModel):
     status: str
+
+
+class Page[T](ORMModel):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int

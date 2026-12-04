@@ -1,6 +1,13 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import IntegrityError
 
 from app.api.controllers import router
+from app.api.errors import (
+    http_exception_handler,
+    integrity_exception_handler,
+    validation_exception_handler,
+)
 
 app = FastAPI(
     title="Платформа бронювання ресурсів",
@@ -22,3 +29,6 @@ app = FastAPI(
     ],
 )
 app.include_router(router)
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(IntegrityError, integrity_exception_handler)

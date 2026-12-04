@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db_session
 from app.models.resource import Resource
 from app.models.user import User
-from app.schemas.common import HealthResponse
-from app.schemas.resource import ResourceCreate, ResourceResponse
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.common import HealthResponse, Page
+from app.schemas.resource import ResourceCreate, ResourceResponse, ResourceUpdate
+from app.schemas.user import UserCreate, UserResponse, UserUpdate
 from app.services.resource_service import ResourceService
 from app.services.user_service import UserService
 
@@ -36,13 +38,44 @@ def create_user(payload: UserCreate, session: Session = Depends(get_db_session))
 
 
 @router.get(
-    "/users",
-    response_model=list[UserResponse],
-    tags=["Користувачі"],
-    summary="Список користувачів",
+    "/users", response_model=list[UserResponse], tags=["Користувачі"], summary="Список користувачів"
 )
 def list_users(session: Session = Depends(get_db_session)) -> list[User]:
     return UserService(session).list()
+
+
+@router.get(
+    "/users/{user_id}",
+    response_model=UserResponse,
+    tags=["Користувачі"],
+    summary="Отримати користувача",
+)
+def get_user(user_id: int, session: Session = Depends(get_db_session)) -> User:
+    return UserService(session).get(user_id)
+
+
+@router.patch(
+    "/users/{user_id}",
+    response_model=UserResponse,
+    tags=["Користувачі"],
+    summary="Оновити користувача",
+)
+def update_user(
+    user_id: int,
+    payload: UserUpdate,
+    session: Session = Depends(get_db_session),
+) -> User:
+    return UserService(session).update(user_id, payload)
+
+
+@router.delete(
+    "/users/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Користувачі"],
+    summary="Видалити користувача",
+)
+def delete_user(user_id: int, session: Session = Depends(get_db_session)) -> None:
+    UserService(session).delete(user_id)
 
 
 @router.post(
@@ -60,9 +93,61 @@ def create_resource(
 
 @router.get(
     "/resources",
-    response_model=list[ResourceResponse],
+    response_model=Page[ResourceResponse],
     tags=["Ресурси"],
     summary="Список ресурсів",
 )
-def list_resources(session: Session = Depends(get_db_session)) -> list[Resource]:
-    return ResourceService(session).list_active()
+def list_resources(
+    session: Session = Depends(get_db_session),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    active: bool | None = None,
+    type: Literal["room", "workplace", "accommodation", "equipment"] | None = None,
+    search: str | None = Query(default=None, max_length=255),
+    sort_by: Literal["id", "title", "hourly_price", "created_at"] = "id",
+    sort_order: Literal["asc", "desc"] = "asc",
+) -> Page[ResourceResponse]:
+    items, total = ResourceService(session).list(
+        page=page,
+        page_size=page_size,
+        active=active,
+        resource_type=type,
+        search=search,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    return Page(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get(
+    "/resources/{resource_id}",
+    response_model=ResourceResponse,
+    tags=["Ресурси"],
+    summary="Отримати ресурс",
+)
+def get_resource(resource_id: int, session: Session = Depends(get_db_session)) -> Resource:
+    return ResourceService(session).get(resource_id)
+
+
+@router.patch(
+    "/resources/{resource_id}",
+    response_model=ResourceResponse,
+    tags=["Ресурси"],
+    summary="Оновити ресурс",
+)
+def update_resource(
+    resource_id: int,
+    payload: ResourceUpdate,
+    session: Session = Depends(get_db_session),
+) -> Resource:
+    return ResourceService(session).update(resource_id, payload)
+
+
+@router.delete(
+    "/resources/{resource_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Ресурси"],
+    summary="Видалити ресурс",
+)
+def delete_resource(resource_id: int, session: Session = Depends(get_db_session)) -> None:
+    ResourceService(session).delete(resource_id)
