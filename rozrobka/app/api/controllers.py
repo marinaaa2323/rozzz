@@ -13,12 +13,14 @@ from fastapi import (
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db_session
+from app.api.dependencies import get_current_user, get_db_session
 from app.models.resource import Resource
 from app.models.user import User
+from app.schemas.auth import LoginRequest, RefreshRequest, TokenPair
 from app.schemas.common import HealthResponse, Page
 from app.schemas.resource import ResourceCreate, ResourceResponse, ResourceUpdate
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
+from app.services.auth_service import AuthService
 from app.services.external_exchange_service import exchange_service
 from app.services.file_service import FileService
 from app.services.resource_service import ResourceService
@@ -36,6 +38,63 @@ router = APIRouter()
 )
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@router.post(
+    "/auth/register",
+    response_model=UserResponse,
+    status_code=201,
+    tags=["Автентифікація"],
+    summary="Зареєструвати користувача",
+)
+def register(payload: UserCreate, session: Session = Depends(get_db_session)) -> User:
+    return UserService(session).create(payload)
+
+
+@router.post(
+    "/auth/login",
+    response_model=TokenPair,
+    tags=["Автентифікація"],
+    summary="Увійти та отримати токени",
+)
+def login(payload: LoginRequest, session: Session = Depends(get_db_session)) -> TokenPair:
+    auth = AuthService(session)
+    user = auth.authenticate(str(payload.email), payload.password)
+    return TokenPair(
+        access_token=auth.create_access_token(user),
+        refresh_token=auth.create_refresh_token(user),
+    )
+
+
+@router.post(
+    "/auth/refresh",
+    response_model=TokenPair,
+    tags=["Автентифікація"],
+    summary="Оновити пару токенів",
+)
+def refresh(payload: RefreshRequest, session: Session = Depends(get_db_session)) -> TokenPair:
+    access_token, refresh_token = AuthService(session).refresh_access_token(payload.refresh_token)
+    return TokenPair(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post(
+    "/auth/logout",
+    status_code=204,
+    tags=["Автентифікація"],
+    summary="Вийти та відкликати refresh-токен",
+)
+def logout(payload: RefreshRequest, session: Session = Depends(get_db_session)) -> None:
+    AuthService(session).revoke_refresh_token(payload.refresh_token)
+
+
+@router.get(
+    "/auth/me",
+    response_model=UserResponse,
+    tags=["Автентифікація"],
+    summary="Отримати поточного користувача",
+)
+def get_me(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
 
 
 @router.post(
@@ -98,8 +157,12 @@ def delete_user(user_id: int, session: Session = Depends(get_db_session)) -> Non
     summary="Додати ресурс",
 )
 def create_resource(
-    payload: ResourceCreate, session: Session = Depends(get_db_session)
+    payload: ResourceCreate,
+    session: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ) -> Resource:
+    if payload.owner_id != current_user.id and current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Не можна створювати ресурс іншого користувача")
     return ResourceService(session).create(payload)
 
 
@@ -151,7 +214,11 @@ def update_resource(
     resource_id: int,
     payload: ResourceUpdate,
     session: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ) -> Resource:
+    resource = ResourceService(session).get(resource_id)
+    if resource.owner_id != current_user.id and current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Недостатньо прав")
     return ResourceService(session).update(resource_id, payload)
 
 
@@ -161,7 +228,14 @@ def update_resource(
     tags=["Ресурси"],
     summary="Видалити ресурс",
 )
-def delete_resource(resource_id: int, session: Session = Depends(get_db_session)) -> None:
+def delete_resource(
+    resource_id: int,
+    session: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    resource = ResourceService(session).get(resource_id)
+    if resource.owner_id != current_user.id and current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Недостатньо прав")
     ResourceService(session).delete(resource_id)
 
 
@@ -176,8 +250,11 @@ async def upload_resource_photo(
     resource_id: int,
     file: UploadFile = File(...),
     session: Session = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
 ) -> Resource:
     resource = ResourceService(session).get(resource_id)
+    if resource.owner_id != current_user.id and current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Недостатньо прав")
     url, _ = await FileService().save_image(file)
 
     import json

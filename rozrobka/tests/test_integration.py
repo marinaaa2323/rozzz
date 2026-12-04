@@ -25,7 +25,7 @@ def test_resource_request_updates_database(
         "/users",
         json={
             "email": "manager@example.com",
-            "password_hash": "secret123",
+            "password": "secret123",
             "full_name": "Марія Коваль",
             "role": "manager",
         },
@@ -33,6 +33,13 @@ def test_resource_request_updates_database(
     assert user_response.status_code == 201
     user_id = user_response.json()["id"]
     assert test_session.scalar(select(User).where(User.email == "manager@example.com"))
+
+    login = client.post(
+        "/auth/login",
+        json={"email": "manager@example.com", "password": "secret123"},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
     resource_response = client.post(
         "/resources",
@@ -44,6 +51,7 @@ def test_resource_request_updates_database(
             "photos": [],
             "hourly_price": 350,
         },
+        headers=headers,
     )
     assert resource_response.status_code == 201
     resource_id = resource_response.json()["id"]
@@ -52,6 +60,7 @@ def test_resource_request_updates_database(
     updated = client.patch(
         f"/resources/{resource_id}",
         json={"title": "Велика переговорна", "hourly_price": 400},
+        headers=headers,
     )
     assert updated.status_code == 200
     test_session.expire_all()
@@ -77,10 +86,16 @@ def test_resource_upload_and_invalid_file(
         "/users",
         json={
             "email": "upload@example.com",
-            "password_hash": "secret123",
+            "password": "secret123",
             "full_name": "Власник",
         },
     ).json()
+    login = client.post(
+        "/auth/login",
+        json={"email": "upload@example.com", "password": "secret123"},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     resource = client.post(
         "/resources",
         json={
@@ -90,11 +105,13 @@ def test_resource_upload_and_invalid_file(
             "photos": [],
             "hourly_price": 100,
         },
+        headers=headers,
     ).json()
 
     upload = client.post(
         f"/resources/{resource['id']}/photos",
         files={"file": ("room.png", b"\x89PNG\r\n\x1a\nfake-image", "image/png")},
+        headers=headers,
     )
     assert upload.status_code == 200
     photo_urls = json.loads(upload.json()["photos_json"])
@@ -107,6 +124,7 @@ def test_resource_upload_and_invalid_file(
     invalid = client.post(
         f"/resources/{resource['id']}/photos",
         files={"file": ("notes.txt", b"text", "text/plain")},
+        headers=headers,
     )
     assert invalid.status_code == 415
     assert invalid.json()["title"] == "Непідтримуваний формат"
@@ -115,7 +133,7 @@ def test_resource_upload_and_invalid_file(
 def test_validation_problem_details(client: TestClient) -> None:
     response = client.post(
         "/users",
-        json={"email": "invalid", "password_hash": "short", "full_name": ""},
+        json={"email": "invalid", "password": "short", "full_name": ""},
     )
 
     assert response.status_code == 422

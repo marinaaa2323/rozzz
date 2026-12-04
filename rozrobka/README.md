@@ -51,6 +51,16 @@ GET http://127.0.0.1:8000/health
 - Зовнішній виклик має timeout і in-memory кеш на 300 секунд.
 - Для пошуку бронювань додано індекс `ix_bookings_resource_time_status`.
 
+## Етап 5 — JWT-автентифікація
+
+- Реєстрація: `POST /auth/register`
+- Вхід: `POST /auth/login`
+- Поточний користувач: `GET /auth/me`
+- Оновлення токенів: `POST /auth/refresh`
+- Вихід і відкликання: `POST /auth/logout`
+- Паролі зберігаються за допомогою Argon2.
+- Access-токен має короткий термін дії, refresh-токен можна відкликати.
+
 API documentation:
 
 ```text

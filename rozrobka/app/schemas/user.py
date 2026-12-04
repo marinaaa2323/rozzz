@@ -8,7 +8,7 @@ from app.schemas.common import ORMModel
 
 class UserCreate(ORMModel):
     email: EmailStr
-    password_hash: str = Field(min_length=8)
+    password: str = Field(min_length=8)
     full_name: str = Field(min_length=1, max_length=255)
     role: UserRole = UserRole.CLIENT
 
@@ -37,6 +37,6 @@ class ResourceOwnerResponse(ORMModel):
 
 class UserUpdate(ORMModel):
     email: EmailStr | None = None
-    password_hash: str | None = Field(default=None, min_length=8)
+    password: str | None = Field(default=None, min_length=8)
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     role: UserRole | None = None
