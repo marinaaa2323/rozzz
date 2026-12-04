@@ -30,6 +30,8 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
         404: "Об’єкт не знайдено",
         409: "Конфлікт даних",
         422: "Помилка валідації",
+        413: "Файл занадто великий",
+        415: "Непідтримуваний формат",
     }
     detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
     return problem_response(

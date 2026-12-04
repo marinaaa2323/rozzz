@@ -5,6 +5,7 @@ app/main.py
 app/api/__init__.py
 app/api/controllers.py
 app/api/dependencies.py
+app/api/errors.py
 app/core/__init__.py
 app/core/config.py
 app/core/database.py
@@ -23,6 +24,7 @@ app/schemas/common.py
 app/schemas/resource.py
 app/schemas/user.py
 app/services/__init__.py
+app/services/file_service.py
 app/services/resource_service.py
 app/services/user_service.py
 resource_booking_platform.egg-info/PKG-INFO
@@ -30,4 +32,4 @@ resource_booking_platform.egg-info/SOURCES.txt
 resource_booking_platform.egg-info/dependency_links.txt
 resource_booking_platform.egg-info/requires.txt
 resource_booking_platform.egg-info/top_level.txt
-tests/test_health.py
+tests/test_integration.py

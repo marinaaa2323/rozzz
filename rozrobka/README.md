@@ -35,6 +35,14 @@ GET http://127.0.0.1:8000/health
 - Параметри колекції `/resources`: `page`, `page_size`, `active`, `type`, `search`, `sort_by`, `sort_order`
 - Помилки повертаються у форматі RFC 7807/problem details.
 
+## Етап 3 — файли та тестування
+
+- Завантаження фотографій: `POST /resources/{resource_id}/photos`
+- Отримання файлу: `GET /files/{filename}`
+- Підтримувані формати: JPEG, PNG і WebP.
+- Максимальний розмір одного файлу: 5 МБ.
+- Інтеграційні тести використовують окрему тимчасову SQLite-базу.
+
 API documentation:
 
 ```text

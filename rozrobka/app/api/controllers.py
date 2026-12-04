@@ -1,6 +1,7 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db_session
@@ -9,6 +10,7 @@ from app.models.user import User
 from app.schemas.common import HealthResponse, Page
 from app.schemas.resource import ResourceCreate, ResourceResponse, ResourceUpdate
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
+from app.services.file_service import FileService
 from app.services.resource_service import ResourceService
 from app.services.user_service import UserService
 
@@ -151,3 +153,39 @@ def update_resource(
 )
 def delete_resource(resource_id: int, session: Session = Depends(get_db_session)) -> None:
     ResourceService(session).delete(resource_id)
+
+
+@router.post(
+    "/resources/{resource_id}/photos",
+    response_model=ResourceResponse,
+    tags=["Файли"],
+    summary="Завантажити фотографію ресурсу",
+    description="Приймає JPEG, PNG або WebP-файл розміром до 5 МБ.",
+)
+async def upload_resource_photo(
+    resource_id: int,
+    file: UploadFile = File(...),
+    session: Session = Depends(get_db_session),
+) -> Resource:
+    resource = ResourceService(session).get(resource_id)
+    url, _ = await FileService().save_image(file)
+
+    import json
+
+    photos = json.loads(resource.photos_json or "[]")
+    photos.append(url)
+    resource.photos_json = json.dumps(photos)
+    ResourceService(session).repository.update(resource)
+    return resource
+
+
+@router.get(
+    "/files/{filename}",
+    tags=["Файли"],
+    summary="Отримати завантажений файл",
+)
+async def get_uploaded_file(filename: str) -> FileResponse:
+    target = FileService().directory / filename
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="Файл не знайдено")
+    return FileResponse(target)
