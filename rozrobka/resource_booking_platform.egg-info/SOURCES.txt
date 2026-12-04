@@ -24,6 +24,8 @@ app/schemas/common.py
 app/schemas/resource.py
 app/schemas/user.py
 app/services/__init__.py
+app/services/background_task_service.py
+app/services/external_exchange_service.py
 app/services/file_service.py
 app/services/resource_service.py
 app/services/user_service.py
@@ -33,3 +35,4 @@ resource_booking_platform.egg-info/dependency_links.txt
 resource_booking_platform.egg-info/requires.txt
 resource_booking_platform.egg-info/top_level.txt
 tests/test_integration.py
+tests/test_stage4.py

@@ -1,6 +1,15 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -10,6 +19,7 @@ from app.models.user import User
 from app.schemas.common import HealthResponse, Page
 from app.schemas.resource import ResourceCreate, ResourceResponse, ResourceUpdate
 from app.schemas.user import UserCreate, UserResponse, UserUpdate
+from app.services.external_exchange_service import exchange_service
 from app.services.file_service import FileService
 from app.services.resource_service import ResourceService
 from app.services.user_service import UserService
@@ -189,3 +199,37 @@ async def get_uploaded_file(filename: str) -> FileResponse:
     if not target.is_file():
         raise HTTPException(status_code=404, detail="Файл не знайдено")
     return FileResponse(target)
+
+
+@router.post(
+    "/notifications/reminder",
+    status_code=202,
+    tags=["Нотифікації"],
+    summary="Поставити нагадування у фонову чергу",
+)
+async def schedule_reminder(
+    booking_id: int,
+    background_tasks: BackgroundTasks,
+) -> dict[str, object]:
+    def send_reminder() -> None:
+        import time
+
+        time.sleep(1)
+        print(f"[нотифікація] Нагадування про бронювання {booking_id} відправлено")
+
+    background_tasks.add_task(send_reminder)
+    return {"accepted": True, "booking_id": booking_id}
+
+
+@router.get(
+    "/integrations/exchange-rates",
+    tags=["Інтеграції"],
+    summary="Отримати курси валют",
+)
+async def get_exchange_rates(
+    base: str = Query(default="EUR", min_length=3, max_length=3),
+) -> dict[str, object]:
+    try:
+        return await exchange_service.get_rates(base)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

@@ -10,6 +10,7 @@ Requires-Dist: alembic>=1.14
 Requires-Dist: pydantic-settings>=2.7
 Requires-Dist: email-validator>=2.2
 Requires-Dist: python-multipart>=0.0.20
+Requires-Dist: httpx>=0.28
 Provides-Extra: dev
 Requires-Dist: httpx>=0.28; extra == "dev"
 Requires-Dist: pytest>=8.3; extra == "dev"
